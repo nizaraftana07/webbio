@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Virtual Laboratory: Simulasi Sistem Ekskresi Manusia</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+
+        .organ-hotspot {
+            cursor: pointer;
+            transition: filter 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+            transform-origin: center;
+        }
+
+        .organ-hotspot:hover {
+            filter: drop-shadow(0 0 8px rgba(14, 165, 233, 0.65));
+        }
+
+        .organ-active {
+            filter: drop-shadow(0 0 12px rgba(2, 132, 199, 0.9)) !important;
+        }
+
+        .nephron-stage {
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .nephron-stage:hover {
+            filter: brightness(1.06);
+        }
+
+        @keyframes flowDown {
+            0% {
+                stroke-dashoffset: 48;
+            }
+
+            100% {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        .urine-flow-line {
+            stroke-dasharray: 6 6;
+            animation: flowDown 1.2s linear infinite;
+        }
+
+        .urine-flow-paused {
+            animation-play-state: paused;
+            opacity: 0.25;
+        }
+
+        @keyframes pulseSoft {
+
+            0%,
+            100% {
+                opacity: 0.75;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 1;
+                transform: scale(1.08);
+            }
+        }
+
+        .pulse-marker {
+            animation: pulseSoft 1.8s ease-in-out infinite;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div
+            class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div
+                    class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                    <i data-lucide="flask-conical" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <span
+                        class="text-[11px] font-semibold uppercase tracking-wider text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">Modul
+                        4 • Biologi SMA/SMP</span>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight mt-0.5">
+                        Virtual Laboratory: Simulasi Sistem Ekskresi Manusia
+                    </h1>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl self-start md:self-auto overflow-x-auto max-w-full"
+                aria-label="Navigasi Modul">
+                <button id="tab-btn-anatomi" data-tab="anatomi"
+                    class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-sky-700 shadow-sm whitespace-nowrap">
+                    <i data-lucide="scan-eye" class="w-4 h-4"></i>
+                    <span>1. Anatomi Organ</span>
+                </button>
+                <button id="tab-btn-simulasi" data-tab="simulasi"
+                    class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 whitespace-nowrap">
+                    <i data-lucide="activity" class="w-4 h-4"></i>
+                    <span>2. Pembentukan Urine</span>
+                </button>
+                <button id="tab-btn-kuis" data-tab="kuis"
+                    class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 whitespace-nowrap">
+                    <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+                    <span>3. Uji Pemahaman</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+        <!-- SECTION 1: ANATOMI ORGAN EKSKRESI -->
+        <section id="panel-anatomi" class="tab-panel space-y-6">
+            <div
+                class="bg-gradient-to-r from-sky-50 to-teal-50 border border-sky-100 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">Mengenal Organ Sistem Urinaria Manusia
+                    </h2>
+                    <p class="text-sm text-slate-600 mt-0.5">Klik organ pada diagram (ginjal, ureter, kandung kemih,
+                        atau uretra) untuk mempelajari struktur dan fungsinya.</p>
+                </div>
+                <button id="btn-toggle-flow"
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold transition-colors shadow-sm shrink-0 self-start sm:self-auto">
+                    <i data-lucide="play" class="w-4 h-4" id="icon-flow"></i>
+                    <span id="label-flow">Aktifkan Aliran Urine</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Interactive SVG Diagram -->
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Diagram Interaktif
+                            Sistem Urinaria</span>
+                        <span class="text-xs text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full font-medium">Klik organ
+                            untuk detail</span>
+                    </div>
+
+                    <div class="relative w-full max-w-md mx-auto">
+                        <svg viewBox="0 0 420 480" class="w-full h-auto select-none" role="img"
+                            aria-label="Diagram Sistem Ekskresi Manusia">
+                            <defs>
+                                <linearGradient id="kidneyGrad" x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stop-color="#ef4444" />
+                                    <stop offset="100%" stop-color="#b91c1c" />
+                                </linearGradient>
+                                <linearGradient id="bladderGrad" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#fb7185" />
+                                    <stop offset="100%" stop-color="#e11d48" />
+                                </linearGradient>
+                            </defs>
+
+                            <!-- Background Torso Outline -->
+                            <path
+                                d="M90,30 C60,80 55,210 68,330 C78,410 120,455 210,465 C300,455 342,410 352,330 C365,210 360,80 330,30 Z"
+                                fill="#f1f5f9" stroke="#e2e8f0" stroke-width="2" />
+
+                            <!-- Aorta (Red) & Vena Cava (Blue) -->
+                            <rect x="192" y="30" width="14" height="230" rx="5" fill="#dc2626" opacity="0.85" />
+                            <rect x="214" y="30" width="14" height="230" rx="5" fill="#2563eb" opacity="0.85" />
+                            <!-- Renal Arteries & Veins -->
+                            <path d="M192,105 L145,105" stroke="#dc2626" stroke-width="7" stroke-linecap="round" />
+                            <path d="M214,115 L145,115" stroke="#2563eb" stroke-width="7" stroke-linecap="round" />
+                            <path d="M206,120 L275,120" stroke="#dc2626" stroke-width="7" stroke-linecap="round" />
+                            <path d="M228,130 L275,130" stroke="#2563eb" stroke-width="7" stroke-linecap="round" />
+
+                            <!-- Adrenal Glands -->
+                            <path d="M108,58 Q128,45 144,62 Q128,72 108,68 Z" fill="#facc15" stroke="#eab308"
+                                stroke-width="1.5" />
+                            <path d="M276,72 Q292,58 312,72 Q294,84 276,80 Z" fill="#facc15" stroke="#eab308"
+                                stroke-width="1.5" />
+
+                            <!-- URETER (Clickable) -->
+                            <g id="svg-ureter" class="organ-hotspot" data-organ="ureter">
+                                <path d="M148,125 C155,190 175,260 190,335" fill="none" stroke="#fcd34d"
+                                    stroke-width="11" stroke-linecap="round" />
+                                <path d="M148,125 C155,190 175,260 190,335" fill="none" stroke="#d97706"
+                                    stroke-width="2" stroke-linecap="round" opacity="0.5" />
+                                <path d="M272,140 C265,200 245,265 230,335" fill="none" stroke="#fcd34d"
+                                    stroke-width="11" stroke-linecap="round" />
+                                <path d="M272,140 C265,200 245,265 230,335" fill="none" stroke="#d97706"
+                                    stroke-width="2" stroke-linecap="round" opacity="0.5" />
+                                <path id="flow-ureter-l" d="M148,125 C155,190 175,260 190,335" fill="none"
+                                    stroke="#0284c7" stroke-width="4" stroke-linecap="round"
+                                    class="urine-flow-line urine-flow-paused" />
+                                <path id="flow-ureter-r" d="M272,140 C265,200 245,265 230,335" fill="none"
+                                    stroke="#0284c7" stroke-width="4" stroke-linecap="round"
+                                    class="urine-flow-line urine-flow-paused" />
+                            </g>
+
+                            <!-- GINJAL / KIDNEYS (Clickable) -->
+                            <g id="svg-ginjal" class="organ-hotspot organ-active" data-organ="ginjal">
+                                <path
+                                    d="M145,65 C105,55 88,95 92,125 C96,158 122,175 148,162 C158,155 156,138 148,125 C142,115 142,102 148,95 C156,85 156,70 145,65 Z"
+                                    fill="url(#kidneyGrad)" stroke="#991b1b" stroke-width="2.5" />
+                                <path
+                                    d="M275,80 C315,70 332,110 328,140 C324,173 298,190 272,177 C262,170 264,153 272,140 C278,130 278,117 272,110 C264,100 264,85 275,80 Z"
+                                    fill="url(#kidneyGrad)" stroke="#991b1b" stroke-width="2.5" />
+                                <path d="M135,105 Q122,115 135,130" fill="none" stroke="#fecaca" stroke-width="3"
+                                    stroke-linecap="round" />
+                                <path d="M285,120 Q298,130 285,145" fill="none" stroke="#fecaca" stroke-width="3"
+                                    stroke-linecap="round" />
+                            </g>
+
+                            <!-- KANDUNG KEMIH / BLADDER (Clickable) -->
+                            <g id="svg-kandung_kemih" class="organ-hotspot" data-organ="kandung_kemih">
+                                <path
+                                    d="M172,330 C162,360 172,398 210,404 C248,398 258,360 248,330 C238,312 182,312 172,330 Z"
+                                    fill="url(#bladderGrad)" stroke="#be123c" stroke-width="2.5" />
+                                <ellipse cx="210" cy="358" rx="22" ry="20" fill="#fde047" opacity="0.35"
+                                    id="bladder-fill-indicator" />
+                            </g>
+
+                            <!-- URETRA (Clickable) -->
+                            <g id="svg-uretra" class="organ-hotspot" data-organ="uretra">
+                                <path d="M202,402 L202,452 C202,457 218,457 218,452 L218,402 Z" fill="#fda4af"
+                                    stroke="#be123c" stroke-width="2" />
+                                <path id="flow-uretra" d="M210,404 L210,454" fill="none" stroke="#0284c7"
+                                    stroke-width="4" stroke-linecap="round" class="urine-flow-line urine-flow-paused" />
+                            </g>
+
+                            <!-- Interactive Labels & Pointers -->
+                            <g class="pointer-events-none text-xs font-semibold fill-slate-700">
+                                <line x1="92" y1="115" x2="45" y2="115" stroke="#64748b" stroke-width="1.5"
+                                    stroke-dasharray="3 2" />
+                                <text x="12" y="119">Ginjal</text>
+
+                                <line x1="256" y1="220" x2="325" y2="220" stroke="#64748b" stroke-width="1.5"
+                                    stroke-dasharray="3 2" />
+                                <text x="330" y="224">Ureter</text>
+
+                                <line x1="252" y1="360" x2="310" y2="360" stroke="#64748b" stroke-width="1.5"
+                                    stroke-dasharray="3 2" />
+                                <text x="314" y="356">Kandung</text>
+                                <text x="314" y="370">Kemih</text>
+
+                                <line x1="218" y1="430" x2="290" y2="430" stroke="#64748b" stroke-width="1.5"
+                                    stroke-dasharray="3 2" />
+                                <text x="295" y="434">Uretra</text>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <!-- Quick Organ Selector Pills -->
+                    <div class="mt-4 flex flex-wrap justify-center gap-2">
+                        <button
+                            class="organ-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition-colors"
+                            data-organ="ginjal">1. Ginjal</button>
+                        <button
+                            class="organ-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
+                            data-organ="ureter">2. Ureter</button>
+                        <button
+                            class="organ-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
+                            data-organ="kandung_kemih">3. Kandung Kemih</button>
+                        <button
+                            class="organ-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
+                            data-organ="uretra">4. Uretra</button>
+                    </div>
+                </div>
+
+                <!-- Organ Detail Card -->
+                <div class="lg:col-span-5 space-y-4">
+                    <div id="organ-detail-card"
+                        class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <span id="organ-badge"
+                                    class="inline-block text-xs font-semibold px-2.5 py-1 rounded-full bg-red-50 text-red-700 mb-2">Organ
+                                    Utama</span>
+                                <h3 id="organ-title" class="text-xl font-bold text-slate-900">Ginjal (Ren)</h3>
+                            </div>
+                            <div
+                                class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="info" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+
+                        <p id="organ-desc" class="text-sm text-slate-600 leading-relaxed mt-3">
+                            Sepasang organ berbentuk seperti kacang merah yang terletak di rongga perut bagian belakang
+                            (retroperitoneal). Ginjal berfungsi menyaring darah untuk membuang limbah metabolisme
+                            (seperti urea) dan menjaga keseimbangan cairan serta elektrolit tubuh.
+                        </p>
+
+                        <div class="mt-5 space-y-3">
+                            <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100">
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Fungsi
+                                    Utama</h4>
+                                <ul id="organ-functions"
+                                    class="text-sm text-slate-700 space-y-1.5 list-disc list-inside">
+                                    <li>Menyaring sekitar 180 liter cairan darah setiap hari melalui jutaan unit nefron.
+                                    </li>
+                                    <li>Menghasilkan urine melalui tahap filtrasi, reabsorpsi, dan augmentasi.</li>
+                                    <li>Mengatur tekanan darah, pH darah, serta kadar garam dan air tubuh.</li>
+                                </ul>
+                            </div>
+
+                            <div class="bg-sky-50/70 rounded-xl p-3.5 border border-sky-100">
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-sky-800 mb-1">Struktur Kunci
+                                    & Fakta</h4>
+                                <p id="organ-fact" class="text-sm text-sky-900">
+                                    Terdiri atas tiga bagian utama: <strong>korteks</strong> (kulit ginjal tempat badan
+                                    Malpighi), <strong>medula</strong> (sumsum ginjal berisi lengkung Henle &amp;
+                                    tubulus kolektivus), dan <strong>pelvis renalis</strong> (rongga penampung urine
+                                    sementara).
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
+                            <span class="text-xs text-slate-500">Ingin melihat cara ginjal membentuk urine?</span>
+                            <button id="btn-goto-simulasi"
+                                class="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 hover:text-sky-800">
+                                <span>Buka Simulasi Nefron</span>
+                                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Flow Summary Mini Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Urutan Jalur
+                            Ekskresi Urine</h4>
+                        <div class="flex items-center justify-between text-xs font-semibold text-slate-700 gap-1">
+                            <span
+                                class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 text-center flex-1">Ginjal</span>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                            <span
+                                class="px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-700 text-center flex-1">Ureter</span>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                            <span class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-center flex-1">Kandung
+                                Kemih</span>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                            <span
+                                class="px-2.5 py-1.5 rounded-lg bg-sky-50 text-sky-700 text-center flex-1">Uretra</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: SIMULASI PEMBENTUKAN URINE (NEFRON) -->
+        <section id="panel-simulasi" class="tab-panel hidden space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900">Simulasi Proses Pembentukan Urine di
+                            Nefron</h2>
+                        <p class="text-sm text-slate-600 mt-0.5">Amati tahapan <strong>Filtrasi</strong>,
+                            <strong>Reabsorpsi</strong>, dan <strong>Augmentasi</strong> serta pengaruh asupan air &amp;
+                            aktivitas terhadap urine.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="btn-stage-1" data-stage="1"
+                            class="stage-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-600 text-white shadow-sm transition-all">1.
+                            Filtrasi</button>
+                        <button id="btn-stage-2" data-stage="2"
+                            class="stage-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all">2.
+                            Reabsorpsi</button>
+                        <button id="btn-stage-3" data-stage="3"
+                            class="stage-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all">3.
+                            Augmentasi</button>
+                        <button id="btn-auto-sim"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shadow-sm">
+                            <i data-lucide="play-circle" class="w-4 h-4"></i>
+                            <span id="label-auto-sim">Putar Otomatis</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Skema Interaktif
+                                Nefron Ginjal</span>
+                            <span id="nephron-active-pill"
+                                class="text-xs font-semibold px-2.5 py-1 rounded-full bg-sky-100 text-sky-800">Tahap 1:
+                                Filtrasi</span>
+                        </div>
+
+                        <div class="w-full overflow-hidden">
+                            <svg viewBox="0 0 640 310" class="w-full h-auto select-none" role="img"
+                                aria-label="Diagram Proses Pembentukan Urine di Nefron">
+                                <rect x="0" y="0" width="640" height="165" fill="#fef2f2" opacity="0.45" rx="10" />
+                                <rect x="0" y="165" width="640" height="145" fill="#fffbeb" opacity="0.55" rx="10" />
+                                <text x="14" y="22" class="text-[11px] font-bold fill-rose-800/70">KORTEKS GINJAL</text>
+                                <text x="14" y="185" class="text-[11px] font-bold fill-amber-800/70">MEDULA
+                                    GINJAL</text>
+
+                                <!-- 1. FILTRASI -->
+                                <g id="nephron-stage-1" class="nephron-stage" data-stage="1">
+                                    <path d="M125,60 C80,60 72,135 125,135 C155,135 162,115 162,97" fill="#fef08a"
+                                        stroke="#ca8a04" stroke-width="3" />
+                                    <path
+                                        d="M60,88 L112,88 C128,88 128,110 112,110 C98,110 98,84 118,84 C136,84 136,112 115,112 L60,112"
+                                        fill="none" stroke="#dc2626" stroke-width="6" stroke-linecap="round" />
+                                    <circle id="marker-stage-1" cx="118" cy="98" r="10" fill="#0284c7" opacity="0.25"
+                                        class="pulse-marker" />
+                                    <text x="55" y="52" class="text-[12px] font-bold fill-slate-800">1. Filtrasi</text>
+                                    <text x="55" y="152" class="text-[10px] font-medium fill-slate-600">Glomerulus &amp;
+                                        Kapsula Bowman</text>
+                                </g>
+
+                                <!-- 2. REABSORPSI -->
+                                <g id="nephron-stage-2" class="nephron-stage" data-stage="2">
+                                    <path
+                                        d="M162,97 C190,97 195,72 222,72 C250,72 252,112 278,112 C295,112 295,138 295,175 L295,255 C295,282 335,282 335,255 L335,145"
+                                        fill="none" stroke="#eab308" stroke-width="14" stroke-linecap="round"
+                                        stroke-linejoin="round" />
+                                    <path
+                                        d="M162,97 C190,97 195,72 222,72 C250,72 252,112 278,112 C295,112 295,138 295,175 L295,255 C295,282 335,282 335,255 L335,145"
+                                        fill="none" stroke="#fef9c3" stroke-width="8" stroke-linecap="round"
+                                        stroke-linejoin="round" />
+                                    <circle id="marker-stage-2" cx="250" cy="90" r="10" fill="#0284c7" opacity="0" />
+                                    <text x="200" y="55" class="text-[12px] font-bold fill-slate-800">2.
+                                        Reabsorpsi</text>
+                                    <text x="195" y="295" class="text-[10px] font-medium fill-slate-600">Tubulus
+                                        Proksimal &amp; Lengkung Henle</text>
+                                </g>
+
+                                <!-- 3. AUGMENTASI -->
+                                <g id="nephron-stage-3" class="nephron-stage" data-stage="3">
+                                    <path
+                                        d="M335,145 C335,98 365,78 395,78 C425,78 430,115 462,115 C485,115 510,95 525,95"
+                                        fill="none" stroke="#d97706" stroke-width="14" stroke-linecap="round" />
+                                    <path
+                                        d="M335,145 C335,98 365,78 395,78 C425,78 430,115 462,115 C485,115 510,95 525,95"
+                                        fill="none" stroke="#fde68a" stroke-width="8" stroke-linecap="round" />
+                                    <path d="M525,55 L525,275" fill="none" stroke="#b45309" stroke-width="18"
+                                        stroke-linecap="round" />
+                                    <path d="M525,55 L525,275" fill="none" stroke="#fcd34d" stroke-width="11"
+                                        stroke-linecap="round" />
+                                    <path d="M500,145 L525,155 M500,195 L525,205" stroke="#d97706" stroke-width="7"
+                                        stroke-linecap="round" />
+                                    <circle id="marker-stage-3" cx="430" cy="100" r="10" fill="#0284c7" opacity="0" />
+                                    <text x="385" y="58" class="text-[12px] font-bold fill-slate-800">3.
+                                        Augmentasi</text>
+                                    <text x="465" y="295" class="text-[10px] font-medium fill-slate-600">Tubulus Distal
+                                        &amp; Kolektivus</text>
+                                </g>
+
+                                <path d="M525,275 L575,275" stroke="#0284c7" stroke-width="3" stroke-dasharray="4 3" />
+                                <text x="545" y="264" class="text-[10px] font-bold fill-sky-700">Urine</text>
+                                <text x="545" y="288" class="text-[10px] font-semibold fill-sky-700">Sesungguhnya</text>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <h3 id="stage-title" class="text-lg font-bold text-slate-900">1. Filtrasi (Penyaringan
+                                Darah)</h3>
+                            <span id="stage-result-badge"
+                                class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800">Hasil:
+                                Urine Primer</span>
+                        </div>
+                        <p id="stage-desc" class="text-sm text-slate-600 leading-relaxed">
+                            Darah bertekanan tinggi masuk ke glomerulus melalui arteriol aferen. Molekul berukuran kecil
+                            seperti air, glukosa, asam amino, urea, dan ion garam disaring menembus dinding kapiler
+                            menuju kapsula Bowman, sedangkan sel darah dan protein berukuran besar tetap berada di dalam
+                            darah.
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+                            <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Lokasi
+                                    Terjadi</span>
+                                <p id="stage-location" class="text-sm font-semibold text-slate-800 mt-0.5">Glomerulus
+                                    &amp; Kapsula Bowman</p>
+                            </div>
+                            <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Zat yang
+                                    Terlibat</span>
+                                <p id="stage-substances" class="text-sm font-semibold text-slate-800 mt-0.5">Air,
+                                    glukosa, asam amino, urea, garam mineral</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-base font-bold text-slate-900">Variabel Kondisi Tubuh</h3>
+                            <span class="text-xs text-slate-500">Ubah slider untuk simulasi</span>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <button
+                                class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100"
+                                data-water="2.0" data-salt="50" data-activity="30">Normal</button>
+                            <button
+                                class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100"
+                                data-water="0.6" data-salt="65" data-activity="70">Dehidrasi</button>
+                            <button
+                                class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100"
+                                data-water="3.4" data-salt="35" data-activity="20">Hidrasi Tinggi</button>
+                            <button
+                                class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100"
+                                data-water="1.5" data-salt="90" data-activity="40">Garam Tinggi</button>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold mb-1.5">
+                                    <label for="slider-water" class="text-slate-700">Asupan Air Minum</label>
+                                    <span id="val-water" class="text-sky-700">2.0 L / hari</span>
+                                </div>
+                                <input id="slider-water" type="range" min="0.5" max="3.5" step="0.1" value="2.0"
+                                    class="w-full accent-sky-600 cursor-pointer" />
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold mb-1.5">
+                                    <label for="slider-salt" class="text-slate-700">Kadar Garam (NaCl)</label>
+                                    <span id="val-salt" class="text-sky-700">Sedang (50%)</span>
+                                </div>
+                                <input id="slider-salt" type="range" min="10" max="100" step="5" value="50"
+                                    class="w-full accent-sky-600 cursor-pointer" />
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold mb-1.5">
+                                    <label for="slider-activity" class="text-slate-700">Aktivitas Fisik
+                                        (Keringat)</label>
+                                    <span id="val-activity" class="text-sky-700">Ringan (30%)</span>
+                                </div>
+                                <input id="slider-activity" type="range" min="0" max="100" step="5" value="30"
+                                    class="w-full accent-sky-600 cursor-pointer" />
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 flex items-center gap-4">
+                            <div class="w-20 h-24 shrink-0 flex items-center justify-center">
+                                <svg viewBox="0 0 80 100" class="w-full h-full">
+                                    <path d="M18,15 L18,85 C18,90 22,93 27,93 L53,93 C58,93 62,90 62,85 L62,15"
+                                        fill="#ffffff" stroke="#64748b" stroke-width="3" />
+                                    <path id="beaker-liquid"
+                                        d="M20,40 L20,85 C20,88 23,91 27,91 L53,91 C57,91 60,88 60,85 L60,40 Z"
+                                        fill="#fef08a" class="transition-all duration-300" />
+                                    <line x1="22" y1="35" x2="30" y2="35" stroke="#94a3b8" stroke-width="1.5" />
+                                    <line x1="22" y1="55" x2="30" y2="55" stroke="#94a3b8" stroke-width="1.5" />
+                                    <line x1="22" y1="75" x2="30" y2="75" stroke="#94a3b8" stroke-width="1.5" />
+                                </svg>
+                            </div>
+
+                            <div class="flex-1 space-y-1.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs text-slate-500 font-medium">Estimasi Volume Urine</span>
+                                    <span id="out-volume" class="text-sm font-bold text-slate-900">1.450 mL/hari</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs text-slate-500 font-medium">Hormon ADH</span>
+                                    <span id="out-adh"
+                                        class="text-xs font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">Normal</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs text-slate-500 font-medium">Status Hidrasi</span>
+                                    <span id="out-status" class="text-xs font-bold text-emerald-700">Seimbang (Kuning
+                                        Muda)</span>
+                                </div>
+                                <p id="out-note" class="text-[11px] text-slate-600 leading-snug pt-1">
+                                    Reabsorpsi air di tubulus kolektivus berlangsung normal.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                        <h3 class="text-sm font-bold text-slate-900 mb-1">Perubahan Komposisi Zat per Tahap</h3>
+                        <p class="text-xs text-slate-500 mb-3">Persentase relatif zat yang tersisa dalam filtrat (%)
+                            pada tahap aktif</p>
+                        <div class="relative h-56">
+                            <canvas id="compositionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: UJI PEMAHAMAN (KUIS) -->
+        <section id="panel-kuis" class="tab-panel hidden max-w-3xl mx-auto">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+                <div
+                    class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Uji Pemahaman Sistem Ekskresi</h2>
+                        <p class="text-sm text-slate-600">Jawab 5 pertanyaan berikut untuk menguji pemahamanmu tentang
+                            organ dan pembentukan urine.</p>
+                    </div>
+                    <div class="text-sm font-bold text-sky-700 bg-sky-50 px-3.5 py-1.5 rounded-xl self-start">
+                        Skor: <span id="quiz-score">0</span> / <span id="quiz-total">5</span>
+                    </div>
+                </div>
+
+                <div id="quiz-container" class="space-y-6"></div>
+
+                <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+                    <p id="quiz-summary" class="text-sm font-medium text-slate-600">Pilih jawaban terbaik pada setiap
+                        soal.</p>
+                    <button id="btn-reset-quiz"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition-colors">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span>Ulangi Kuis</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        const organsData = {
+            ginjal: {
+                badge: 'Organ Utama • Sepasang',
+                badgeClass: 'bg-red-50 text-red-700',
+                title: 'Ginjal (Ren)',
+                desc: 'Sepasang organ berbentuk seperti kacang merah yang terletak di rongga perut bagian belakang (retroperitoneal). Ginjal berfungsi menyaring darah untuk membuang limbah metabolisme (seperti urea) dan menjaga keseimbangan cairan serta elektrolit tubuh.',
+                functions: [
+                    'Menyaring sekitar 180 liter cairan darah setiap hari melalui jutaan unit nefron.',
+                    'Menghasilkan urine melalui tahap filtrasi, reabsorpsi, dan augmentasi.',
+                    'Mengatur tekanan darah, pH darah, serta kadar garam dan air tubuh.'
+                ],
+                fact: 'Terdiri atas tiga bagian utama: <strong>korteks</strong> (kulit ginjal tempat badan Malpighi), <strong>medula</strong> (sumsum ginjal berisi lengkung Henle & tubulus kolektivus), dan <strong>pelvis renalis</strong> (rongga penampung urine sementara).'
+            },
+            ureter: {
+                badge: 'Saluran Penghubung',
+                badgeClass: 'bg-amber-50 text-amber-700',
+                title: 'Ureter',
+                desc: 'Sepasang saluran berotot polos dengan panjang sekitar 25–30 cm yang menghubungkan pelvis renalis pada masing-masing ginjal menuju kandung kemih.',
+                functions: [
+                    'Mengalirkan urine dari ginjal ke kandung kemih.',
+                    'Mendorong urine secara aktif menggunakan gerakan peristaltik otot polos, bukan hanya gaya gravitasi.',
+                    'Mencegah aliran balik (refluks) urine menuju ginjal berkat katup di muara kandung kemih.'
+                ],
+                fact: 'Jika kristal mineral (seperti kalsium oksalat) menyumbat ureter, dapat timbul nyeri hebat yang dikenal sebagai <strong>batu ureter</strong>.'
+            },
+            kandung_kemih: {
+                badge: 'Organ Penampung',
+                badgeClass: 'bg-rose-50 text-rose-700',
+                title: 'Kandung Kemih (Vesika Urinaria)',
+                desc: 'Kantong berotot elastis (otot detrusor) yang terletak di belakang tulang kemaluan di dalam rongga panggul untuk menampung urine sementara sebelum dikeluarkan.',
+                functions: [
+                    'Menampung urine secara sementara hingga mencapai kapasitas tertentu (sekitar 300–500 mL).',
+                    'Memberikan sinyal rangsangan ingin berkemih (mikturisi) ke otak saat dindingnya mulai teregang.',
+                    'Berkontraksi untuk mendorong urine keluar melalui uretra saat buang air kecil.'
+                ],
+                fact: 'Dinding bagian dalam kandung kemih dilapisi epitel transisional yang mampu meregang dan mengempis sesuai volume urine.'
+            },
+            uretra: {
+                badge: 'Saluran Pengeluaran',
+                badgeClass: 'bg-sky-50 text-sky-700',
+                title: 'Uretra',
+                desc: 'Saluran akhir yang membawa urine dari kandung kemih keluar dari tubuh melalui lubang kencing (orifisium uretra eksterna).',
+                functions: [
+                    'Menyalurkan urine dari kandung kemih menuju luar tubuh.',
+                    'Dilengkapi otot sfingter uretra (otot polos dan otot lurik) untuk mengontrol proses buang air kecil secara sadar.'
+                ],
+                fact: 'Panjang uretra berbeda antara pria (sekitar 18–20 cm, juga menjadi saluran reproduksi) dan wanita (sekitar 3–4 cm, lebih pendek sehingga lebih rentan terhadap infeksi saluran kemih).'
+            }
+        };
+
+        const stagesData = {
+            1: {
+                pill: 'Tahap 1: Filtrasi',
+                title: '1. Filtrasi (Penyaringan Darah)',
+                badge: 'Hasil: Urine Primer',
+                badgeClass: 'bg-amber-100 text-amber-800',
+                desc: 'Darah bertekanan tinggi masuk ke glomerulus melalui arteriol aferen. Molekul berukuran kecil seperti air, glukosa, asam amino, urea, dan ion garam disaring menembus dinding kapiler menuju kapsula Bowman, sedangkan sel darah dan protein berukuran besar tetap berada di dalam darah.',
+                location: 'Glomerulus & Kapsula Bowman (Badan Malpighi)',
+                substances: 'Air, glukosa, asam amino, urea, garam mineral',
+                chartValues: [100, 100, 100, 100, 0]
+            },
+            2: {
+                pill: 'Tahap 2: Reabsorpsi',
+                title: '2. Reabsorpsi (Penyerapan Kembali)',
+                badge: 'Hasil: Urine Sekunder',
+                badgeClass: 'bg-emerald-100 text-emerald-800',
+                desc: 'Zat-zat yang masih sangat dibutuhkan tubuh dalam urine primer diserap kembali ke pembuluh darah kapiler peritubuler. Seluruh glukosa dan asam amino diserap kembali (100% pada kondisi normal), bersama sebagian besar air dan ion Na+/Cl-.',
+                location: 'Tubulus Kontortus Proksimal & Lengkung Henle',
+                substances: 'Penyerapan kembali: Glukosa (100%), asam amino, air, ion Na+',
+                chartValues: [25, 0, 0, 110, 0]
+            },
+            3: {
+                pill: 'Tahap 3: Augmentasi',
+                title: '3. Augmentasi (Sekresi / Penambahan Zat)',
+                badge: 'Hasil: Urine Sesungguhnya',
+                badgeClass: 'bg-sky-100 text-sky-800',
+                desc: 'Zat sisa metabolisme yang tidak diperlukan tubuh atau berlebih (seperti ion H+, K+, kreatinin, amonia, dan sisa obat-obatan) disekresikan dari darah ke dalam tubulus. Di tubulus kolektivus terjadi penyesuaian akhir kadar air oleh hormon ADH.',
+                location: 'Tubulus Kontortus Distal & Tubulus Kolektivus',
+                substances: 'Penambahan: Ion H+, K+, kreatinin, urea tambahan, sisa obat',
+                chartValues: [10, 0, 0, 145, 0]
+            }
+        };
+
+        const quizQuestions = [
+            {
+                q: 'Manakah urutan jalur keluarnya urine yang benar dari tempat pembentukan hingga keluar tubuh?',
+                options: [
+                    'Ginjal → Uretra → Kandung Kemih → Ureter',
+                    'Ginjal → Ureter → Kandung Kemih → Uretra',
+                    'Kandung Kemih → Ureter → Ginjal → Uretra',
+                    'Ureter → Ginjal → Kandung Kemih → Uretra'
+                ],
+                answer: 1,
+                explain: 'Urine dibentuk di ginjal, dialirkan melalui ureter menuju kandung kemih untuk ditampung sementara, lalu dikeluarkan melalui uretra.'
+            },
+            {
+                q: 'Proses penyaringan darah yang menghasilkan urine primer terjadi di bagian nefron mana?',
+                options: [
+                    'Tubulus kontortus proksimal',
+                    'Lengkung Henle',
+                    'Glomerulus dan Kapsula Bowman',
+                    'Tubulus kontortus distal'
+                ],
+                answer: 2,
+                explain: 'Filtrasi berlangsung di glomerulus yang dikelilingi kapsula Bowman (badan Malpighi) dan menghasilkan filtrat glomerulus (urine primer).'
+            },
+            {
+                q: 'Pada orang sehat, glukosa dan asam amino yang lolos saat filtrasi akan diserap kembali 100% pada tahap...',
+                options: [
+                    'Filtrasi',
+                    'Reabsorpsi',
+                    'Augmentasi',
+                    'Mikturisi'
+                ],
+                answer: 1,
+                explain: 'Tahap reabsorpsi di tubulus kontortus proksimal menyerap kembali seluruh glukosa dan asam amino yang masih dibutuhkan tubuh.'
+            },
+            {
+                q: 'Jika seseorang mengalami dehidrasi (kurang minum air), bagaimana respons hormon ADH dan kondisi urine yang terbentuk?',
+                options: [
+                    'Sekresi ADH meningkat, volume urine sedikit dan berwarna pekat',
+                    'Sekresi ADH menurun, volume urine banyak dan berwarna jernih',
+                    'Sekresi ADH meningkat, volume urine banyak dan jernih',
+                    'Hormon ADH tidak berpengaruh pada volume urine'
+                ],
+                answer: 0,
+                explain: 'Saat dehidrasi, hipofisis meningkatkan sekresi ADH sehingga tubulus kolektivus menyerap lebih banyak air kembali ke darah. Akibatnya urine menjadi lebih sedikit dan pekat.'
+            },
+            {
+                q: 'Penambahan zat sisa seperti ion H+, K+, dan kreatinin ke dalam filtrat untuk membentuk urine sesungguhnya disebut...',
+                options: [
+                    'Filtrasi di glomerulus',
+                    'Reabsorpsi di lengkung Henle',
+                    'Augmentasi di tubulus kontortus distal',
+                    'Osmosis di pelvis renalis'
+                ],
+                answer: 2,
+                explain: 'Augmentasi (sekresi tubular) berlangsung di tubulus kontortus distal dan menghasilkan urine sesungguhnya yang siap dialirkan ke tubulus kolektivus.'
+            }
+        ];
+
+        let currentOrgan = 'ginjal';
+        let flowActive = false;
+        let currentStage = 1;
+        let autoSimInterval = null;
+        let compositionChart = null;
+        const quizState = new Array(quizQuestions.length).fill(null);
+
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const tabPanels = document.querySelectorAll('.tab-panel');
+
+        function switchTab(tabId) {
+            tabBtns.forEach(btn => {
+                const isActive = btn.dataset.tab === tabId;
+                btn.className = isActive
+                    ? 'tab-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-sky-700 shadow-sm whitespace-nowrap'
+                    : 'tab-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 whitespace-nowrap';
+            });
+            tabPanels.forEach(panel => {
+                panel.classList.toggle('hidden', panel.id !== `panel-${tabId}`);
+            });
+            if (tabId === 'simulasi' && compositionChart) {
+                compositionChart.resize();
+            }
+        }
+
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        document.getElementById('btn-goto-simulasi').addEventListener('click', () => switchTab('simulasi'));
+
+        function selectOrgan(organKey) {
+            currentOrgan = organKey;
+            const data = organsData[organKey];
+            if (!data) return;
+
+            document.querySelectorAll('.organ-hotspot').forEach(el => {
+                el.classList.toggle('organ-active', el.dataset.organ === organKey);
+            });
+
+            document.querySelectorAll('.organ-pill').forEach(pill => {
+                const active = pill.dataset.organ === organKey;
+                pill.className = active
+                    ? 'organ-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition-colors'
+                    : 'organ-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors';
+            });
+
+            const badgeEl = document.getElementById('organ-badge');
+            badgeEl.textContent = data.badge;
+            badgeEl.className = `inline-block text-xs font-semibold px-2.5 py-1 rounded-full mb-2 ${data.badgeClass}`;
+            document.getElementById('organ-title').textContent = data.title;
+            document.getElementById('organ-desc').textContent = data.desc;
+            document.getElementById('organ-functions').innerHTML = data.functions.map(f => `<li>${f}</li>`).join('');
+            document.getElementById('organ-fact').innerHTML = data.fact;
+        }
+
+        document.querySelectorAll('.organ-hotspot, .organ-pill').forEach(el => {
+            el.addEventListener('click', () => selectOrgan(el.dataset.organ));
+        });
+
+        const btnToggleFlow = document.getElementById('btn-toggle-flow');
+        btnToggleFlow.addEventListener('click', () => {
+            flowActive = !flowActive;
+            document.querySelectorAll('.urine-flow-line').forEach(line => {
+                line.classList.toggle('urine-flow-paused', !flowActive);
+            });
+            document.getElementById('label-flow').textContent = flowActive ? 'Hentikan Aliran Urine' : 'Aktifkan Aliran Urine';
+            btnToggleFlow.className = flowActive
+                ? 'inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold transition-colors shadow-sm shrink-0 self-start sm:self-auto'
+                : 'inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold transition-colors shadow-sm shrink-0 self-start sm:self-auto';
+        });
+
+        function initChart() {
+            const ctx = document.getElementById('compositionChart').getContext('2d');
+            compositionChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Air', 'Glukosa', 'Asam Amino', 'Konsentrasi Urea', 'Protein Besar'],
+                    datasets: [{
+                        label: 'Kadar Relatif (%)',
+                        data: stagesData[1].chartValues,
+                        backgroundColor: ['#38bdf8', '#34d399', '#a78bfa', '#fbbf24', '#f87171'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, max: 160, ticks: { font: { size: 11 } } },
+                        x: { ticks: { font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        function selectStage(stageNum) {
+            currentStage = Number(stageNum);
+            const data = stagesData[currentStage];
+            if (!data) return;
+
+            document.querySelectorAll('.stage-btn').forEach(btn => {
+                const active = Number(btn.dataset.stage) === currentStage;
+                btn.className = active
+                    ? 'stage-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-600 text-white shadow-sm transition-all'
+                    : 'stage-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all';
+            });
+
+            [1, 2, 3].forEach(n => {
+                const marker = document.getElementById(`marker-stage-${n}`);
+                if (marker) {
+                    marker.setAttribute('opacity', n === currentStage ? '0.35' : '0');
+                    marker.classList.toggle('pulse-marker', n === currentStage);
+                }
+            });
+
+            document.getElementById('nephron-active-pill').textContent = data.pill;
+            document.getElementById('stage-title').textContent = data.title;
+            const badgeEl = document.getElementById('stage-result-badge');
+            badgeEl.textContent = data.badge;
+            badgeEl.className = `text-xs font-bold px-3 py-1 rounded-full ${data.badgeClass}`;
+            document.getElementById('stage-desc').textContent = data.desc;
+            document.getElementById('stage-location').textContent = data.location;
+            document.getElementById('stage-substances').textContent = data.substances;
+
+            if (compositionChart) {
+                compositionChart.data.datasets[0].data = data.chartValues;
+                compositionChart.update();
+            }
+        }
+
+        document.querySelectorAll('.stage-btn, .nephron-stage').forEach(el => {
+            el.addEventListener('click', () => {
+                if (autoSimInterval) stopAutoSim();
+                selectStage(el.dataset.stage);
+            });
+        });
+
+        const btnAutoSim = document.getElementById('btn-auto-sim');
+        function stopAutoSim() {
+            clearInterval(autoSimInterval);
+            autoSimInterval = null;
+            document.getElementById('label-auto-sim').textContent = 'Putar Otomatis';
+        }
+        btnAutoSim.addEventListener('click', () => {
+            if (autoSimInterval) {
+                stopAutoSim();
+                return;
+            }
+            document.getElementById('label-auto-sim').textContent = 'Hentikan';
+            autoSimInterval = setInterval(() => {
+                const next = currentStage >= 3 ? 1 : currentStage + 1;
+                selectStage(next);
+            }, 2400);
+        });
+
+        const sliderWater = document.getElementById('slider-water');
+        const sliderSalt = document.getElementById('slider-salt');
+        const sliderActivity = document.getElementById('slider-activity');
+
+        function updatePhysiology() {
+            const water = parseFloat(sliderWater.value);
+            const salt = parseInt(sliderSalt.value, 10);
+            const activity = parseInt(sliderActivity.value, 10);
+
+            document.getElementById('val-water').textContent = `${water.toFixed(1)} L / hari`;
+            document.getElementById('val-salt').textContent = salt < 35 ? `Rendah (${salt}%)` : salt > 70 ? `Tinggi (${salt}%)` : `Sedang (${salt}%)`;
+            document.getElementById('val-activity').textContent = activity < 30 ? `Ringan (${activity}%)` : activity > 65 ? `Berat (${activity}%)` : `Sedang (${activity}%)`;
+
+            const sweatLoss = (activity / 100) * 900;
+            const saltRetention = (salt / 100) * 350;
+            let volumeMl = Math.round((water * 950) - sweatLoss - saltRetention + 150);
+            volumeMl = Math.max(400, Math.min(3100, volumeMl));
+
+            document.getElementById('out-volume').textContent = `${volumeMl.toLocaleString('id-ID')} mL/hari`;
+
+            const adhEl = document.getElementById('out-adh');
+            const statusEl = document.getElementById('out-status');
+            const noteEl = document.getElementById('out-note');
+            const liquidEl = document.getElementById('beaker-liquid');
+
+            const ratio = (volumeMl - 400) / (3100 - 400);
+            const topY = Math.round(72 - ratio * 46);
+            liquidEl.setAttribute('d', `M20,${topY} L20,85 C20,88 23,91 27,91 L53,91 C57,91 60,88 60,85 L60,${topY} Z`);
+
+            if (volumeMl < 850) {
+                liquidEl.setAttribute('fill', '#d97706');
+                adhEl.textContent = 'Tinggi';
+                adhEl.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+                statusEl.textContent = 'Kurang Cairan (Pekat)';
+                statusEl.className = 'text-xs font-bold text-amber-700';
+                noteEl.textContent = 'ADH meningkat untuk menyerap kembali lebih banyak air di tubulus kolektivus.';
+            } else if (volumeMl > 2000) {
+                liquidEl.setAttribute('fill', '#fef9c3');
+                adhEl.textContent = 'Rendah';
+                adhEl.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+                statusEl.textContent = 'Hidrasi Tinggi (Jernih)';
+                statusEl.className = 'text-xs font-bold text-sky-700';
+                noteEl.textContent = 'ADH menurun sehingga kelebihan air langsung dibuang sebagai urine encer.';
+            } else {
+                liquidEl.setAttribute('fill', '#fde047');
+                adhEl.textContent = 'Normal';
+                adhEl.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800';
+                statusEl.textContent = 'Seimbang (Kuning Muda)';
+                statusEl.className = 'text-xs font-bold text-emerald-700';
+                noteEl.textContent = 'Reabsorpsi air di tubulus kolektivus berlangsung seimbang.';
+            }
+        }
+
+        [sliderWater, sliderSalt, sliderActivity].forEach(s => {
+            s.addEventListener('input', updatePhysiology);
+        });
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                sliderWater.value = btn.dataset.water;
+                sliderSalt.value = btn.dataset.salt;
+                sliderActivity.value = btn.dataset.activity;
+                updatePhysiology();
+            });
+        });
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = quizQuestions.map((item, qIdx) => {
+                const userAns = quizState[qIdx];
+                const answered = userAns !== null;
+                return `
+          <div class="p-4 rounded-xl border ${answered ? 'border-slate-200 bg-slate-50/50' : 'border-slate-200 bg-white'}">
+            <p class="text-sm font-bold text-slate-900 mb-3">${qIdx + 1}. ${item.q}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${item.options.map((opt, oIdx) => {
+                    let btnClass = 'text-left px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-medium border transition-all ';
+                    if (!answered) {
+                        btnClass += 'border-slate-200 bg-white hover:border-sky-400 hover:bg-sky-50 text-slate-700';
+                    } else if (oIdx === item.answer) {
+                        btnClass += 'border-emerald-500 bg-emerald-50 text-emerald-800 font-semibold';
+                    } else if (oIdx === userAns) {
+                        btnClass += 'border-rose-400 bg-rose-50 text-rose-800';
+                    } else {
+                        btnClass += 'border-slate-200 bg-slate-50 text-slate-400';
+                    }
+                    return `<button class="quiz-opt-btn ${btnClass}" data-q="${qIdx}" data-o="${oIdx}" ${answered ? 'disabled' : ''}>${opt}</button>`;
+                }).join('')}
+            </div>
+            ${answered ? `
+              <div class="mt-3 text-xs px-3 py-2 rounded-lg ${userAns === item.answer ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}">
+                <strong>${userAns === item.answer ? 'Benar!' : 'Kurang tepat.'}</strong> ${item.explain}
+              </div>
+            ` : ''}
+          </div>
+        `;
+            }).join('');
+
+            container.querySelectorAll('.quiz-opt-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const qIdx = Number(btn.dataset.q);
+                    const oIdx = Number(btn.dataset.o);
+                    quizState[qIdx] = oIdx;
+                    renderQuiz();
+                });
+            });
+
+            const score = quizState.reduce((acc, ans, idx) => acc + (ans === quizQuestions[idx].answer ? 1 : 0), 0);
+            const answeredCount = quizState.filter(a => a !== null).length;
+            document.getElementById('quiz-score').textContent = score;
+            document.getElementById('quiz-total').textContent = quizQuestions.length;
+
+            const summaryEl = document.getElementById('quiz-summary');
+            if (answeredCount === quizQuestions.length) {
+                summaryEl.textContent = score >= 4
+                    ? `Hebat! Kamu menjawab benar ${score} dari ${quizQuestions.length} soal.`
+                    : `Kamu menjawab benar ${score} dari ${quizQuestions.length} soal. Coba ulangi simulasi untuk memperkuat pemahaman.`;
+            } else {
+                summaryEl.textContent = `Terjawab ${answeredCount} dari ${quizQuestions.length} soal.`;
+            }
+        }
+
+        document.getElementById('btn-reset-quiz').addEventListener('click', () => {
+            quizState.fill(null);
+            renderQuiz();
+        });
+
+        initChart();
+        selectOrgan('ginjal');
+        selectStage(1);
+        updatePhysiology();
+        renderQuiz();
+    </script>
+</body>
+
+</html>

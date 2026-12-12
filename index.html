@@ -132,6 +132,67 @@
 
         <!-- SECTION 1: ANATOMI ORGAN EKSKRESI -->
         <section id="panel-anatomi" class="tab-panel space-y-6">
+            <!-- Pengantar Materi -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div
+                    class="px-5 py-4 bg-gradient-to-r from-sky-600 to-teal-600 text-white flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <i data-lucide="book-open" class="w-5 h-5 shrink-0"></i>
+                        <div>
+                            <h2 class="text-sm sm:text-base font-bold leading-snug">Pengantar Materi: Sistem Ekskresi
+                                Manusia</h2>
+                            <p class="text-xs text-sky-100">Pahami konsep dasar sebelum mengeksplorasi diagram dan
+                                simulasi nefron</p>
+                        </div>
+                    </div>
+                    <button id="btn-toggle-materi"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold transition-colors shrink-0">
+                        <span id="label-toggle-materi">Sembunyikan</span>
+                        <i data-lucide="chevron-up" class="w-4 h-4" id="icon-toggle-materi"></i>
+                    </button>
+                </div>
+
+                <div id="materi-content" class="p-5 space-y-4">
+                    <p class="text-sm text-slate-700 leading-relaxed">
+                        <strong>Sistem ekskresi</strong> adalah sistem organ yang bertugas membuang zat sisa metabolisme
+                        yang tidak lagi dibutuhkan tubuh (seperti urea, kelebihan air, dan garam mineral) agar
+                        keseimbangan cairan dan kondisi dalam tubuh (<em>homeostasis</em>) tetap terjaga. Secara umum,
+                        organ ekskresi manusia meliputi ginjal, kulit, paru-paru, dan hati—dan pada laboratorium virtual
+                        ini kamu akan berfokus pada <strong>sistem urinaria</strong> yang menghasilkan dan mengeluarkan
+                        urine.
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div class="bg-amber-50/70 border border-amber-100 rounded-xl p-3.5">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800">1.
+                                Filtrasi</span>
+                            <p class="text-xs text-slate-700 mt-1 leading-relaxed">
+                                Penyaringan darah di <strong>glomerulus &amp; kapsula Bowman</strong>. Menghasilkan
+                                <strong>urine primer</strong> yang masih mengandung air, glukosa, asam amino, dan urea.
+                            </p>
+                        </div>
+                        <div class="bg-emerald-50/70 border border-emerald-100 rounded-xl p-3.5">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">2.
+                                Reabsorpsi</span>
+                            <p class="text-xs text-slate-700 mt-1 leading-relaxed">
+                                Penyerapan kembali zat berguna (glukosa, asam amino, sebagian air &amp; ion) di
+                                <strong>tubulus proksimal &amp; lengkung Henle</strong>. Menghasilkan <strong>urine
+                                    sekunder</strong>.
+                            </p>
+                        </div>
+                        <div class="bg-sky-50/70 border border-sky-100 rounded-xl p-3.5">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-800">3.
+                                Augmentasi</span>
+                            <p class="text-xs text-slate-700 mt-1 leading-relaxed">
+                                Penambahan zat sisa (ion H+, K+, kreatinin) dan penyesuaian air oleh ADH di
+                                <strong>tubulus distal &amp; kolektivus</strong>. Menghasilkan <strong>urine
+                                    sesungguhnya</strong>.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div
                 class="bg-gradient-to-r from-sky-50 to-teal-50 border border-sky-100 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
@@ -804,6 +865,16 @@
         });
 
         document.getElementById('btn-goto-simulasi').addEventListener('click', () => switchTab('simulasi'));
+
+        let materiVisible = true;
+        const btnToggleMateri = document.getElementById('btn-toggle-materi');
+        const materiContent = document.getElementById('materi-content');
+        const labelToggleMateri = document.getElementById('label-toggle-materi');
+        btnToggleMateri.addEventListener('click', () => {
+            materiVisible = !materiVisible;
+            materiContent.classList.toggle('hidden', !materiVisible);
+            labelToggleMateri.textContent = materiVisible ? 'Sembunyikan' : 'Tampilkan';
+        });
 
         function selectOrgan(organKey) {
             currentOrgan = organKey;
